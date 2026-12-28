@@ -448,6 +448,23 @@ Rectangle {
 
     property int selFrom: -1
     property int selTo: -1
+    // Ctrl+A 全选时的完整正文，用于识别全选后的整体替换，避免沿用旧首行复选框
+    property string fullSelectedText: ""
+    // Ctrl+A 状态下按下 Ctrl+V：只由粘贴引发的正文变更消费，不受中间选区信号影响
+    property bool fullReplacePending: false
+
+    function noteFullSelection() {
+        if (root.fullReplacePending) {
+            return
+        }
+        if (edit.text.length > 0
+                && edit.selectionStart === 0 && edit.selectionEnd === edit.text.length) {
+            root.fullSelectedText = edit.text
+        } else if (root.fullSelectedText.length > 0 && edit.text === root.fullSelectedText) {
+            // 取消全选且正文未变：清除标记，后续局部编辑不会被误判为整体替换
+            root.fullSelectedText = ""
+        }
+    }
 
     // 选区命中的行区间（闭区间）：与鼠标拖动方向一致，包含拖动起点行；
     // 选区触达文档末尾时包含最后一行，使最后一个复选框也能被选中并删除
@@ -1233,17 +1250,32 @@ Rectangle {
                         const prevText = root.lastSeenText
                         root.lastSeenText = edit.text
                         if (root.loading || root.mutating || root.applyingSnapshot) {
+                            root.fullSelectedText = ""
+                            root.fullReplacePending = false
                             return
                         }
-                        root.spans = root.transformSpans(root.spans, prevText, edit.text)
-                        root.syncLinesAfterTextChange()
+                        const fullReplace = root.fullReplacePending
+                                            || (root.fullSelectedText.length > 0
+                                                && prevText === root.fullSelectedText)
+                        root.fullSelectedText = ""
+                        root.fullReplacePending = false
+                        if (fullReplace) {
+                            // 全选后整体替换：粘贴的纯文本不继承旧首行的复选框/标题/缩进与字符样式
+                            root.spans = []
+                            applyKinds(edit.text.split("\n").map(function() {
+                                return root.defaultLineStyle()
+                            }))
+                        } else {
+                            root.spans = root.transformSpans(root.spans, prevText, edit.text)
+                            root.syncLinesAfterTextChange()
+                        }
                         root.commitSnapshot(false)
                         root.scheduleSave()
                     }
                     onContentHeightChanged: root.refreshMarkerPositions()
                     onWidthChanged: Qt.callLater(root.refreshMarkerPositions)
-                    onSelectionStartChanged: root.updateSelectionBands()
-                    onSelectionEndChanged: root.updateSelectionBands()
+                    onSelectionStartChanged: { root.updateSelectionBands(); root.noteFullSelection() }
+                    onSelectionEndChanged: { root.updateSelectionBands(); root.noteFullSelection() }
 
                     Keys.onPressed: function(event) {
                         // 有选区时的 Delete / Backspace：按删除区间精确对齐行标记，方向无关
@@ -1257,11 +1289,19 @@ Rectangle {
                             return
                         }
                         if (event.modifiers & Qt.ControlModifier) {
+                            if (event.key === Qt.Key_A) {
+                                root.fullSelectedText = edit.text
+                                root.fullReplacePending = false
+                            }
                             if (event.key === Qt.Key_V) {
                                 if (root.pasteClipboardImage()) {
                                     event.accepted = true
                                     return
                                 }
+                                // 全选后粘贴纯文本：整篇替换，不继承旧首行复选框
+                                root.fullReplacePending = (edit.text.length > 0
+                                                           && edit.selectionStart === 0
+                                                           && edit.selectionEnd === edit.text.length)
                             }
                             if (event.key === Qt.Key_Z) {
                                 event.accepted = true
