@@ -383,8 +383,8 @@ Rectangle {
             }
         }
         lastTextLines = lines
-        Qt.callLater(refreshMarkerPositions)
-        Qt.callLater(refreshHighlight)
+        // 先同步刷新块缩进与高亮，再按新布局定位行标记，避免粘贴瞬间复选框压在正文上
+        refreshHighlight()
     }
 
     function refreshHighlight() {
@@ -496,13 +496,19 @@ Rectangle {
 
     function refreshMarkerPositions() {
         for (let i = 0; i < lineModel.count; ++i) {
-            const pos = Math.min(lineModel.get(i).startPos, edit.text.length)
+            const ln = lineModel.get(i)
+            const pos = Math.min(ln.startPos, edit.text.length)
             const r = edit.positionToRectangle(pos)
             lineModel.setProperty(i, "lineY", r.y)
             lineModel.setProperty(i, "lineHeight", r.height)
             const item = markerRepeater.itemAt(i)
             if (item) {
                 item.y = Math.round(r.y + r.height / 2 - item.markerHeight / 2)
+                // 以正文真实起点反推标记位置：块缩进尚未同步时标记只会左移，不会压到文字
+                const hasMarker = ln.kind !== "text" && !ln.heading && ln.kind !== "divider"
+                if (hasMarker) {
+                    item.markerX = Math.max(0, Math.round(r.x - root.markerWidth))
+                }
             }
         }
         root.updateSelectionBands()
@@ -1564,9 +1570,10 @@ Rectangle {
     component FsLineMarker: Item {
         id: marker
         property int markerHeight: 18
+        property int markerX: root.basePad + (model.indent || 0) * root.indentStep
         width: 22
         height: markerHeight
-        x: root.basePad + (model.indent || 0) * root.indentStep
+        x: marker.markerX
         y: 0
 
         Rectangle {
