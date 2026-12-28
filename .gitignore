@@ -1,0 +1,53 @@
+# 构建产物与 CMake / Ninja 缓存
+/build/
+/cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeLists.txt.user
+build.ninja
+.ninja_deps
+.ninja_log
+*.obj
+*.exe
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.exp
+*.res
+
+# IDE / 编辑器
+.vs/
+.idea/
+*.suo
+*.user
+*.user.*
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+
+# 绿色便携发行目录（含 Qt 运行库与用户数据，不放入源码仓库）
+/FastStiky_Portable/
+
+# 运行时数据（数据库、图片、设置、日志）
+Data/
+*.sqlite
+*.sqlite-*
+*.db
+faststiky.log
+settings.ini
+
+# WorkBuddy 项目元数据
+.workbuddy/
+app.miora
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
