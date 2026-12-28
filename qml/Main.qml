@@ -76,6 +76,8 @@ ApplicationWindow {
         stylePopup.currentHeading = cur.heading
         stylePopup.currentTextColor = cur.textColor
         stylePopup.currentBgColor = cur.bgColor
+        stylePopup.currentBold = !!cur.bold
+        stylePopup.currentStrike = !!cur.strike
         stylePopup.x = Math.max(4, Math.min(noteList.width + pos.x - 4,
                                            frame.width - stylePopup.width - 4))
         stylePopup.y = Math.min(topBar.height + pos.y + 4,
@@ -339,6 +341,18 @@ ApplicationWindow {
             }
             onBgColorPicked: function(color) {
                 editor.setBgColorAtFocused(color)
+                stylePopup.visible = false
+            }
+            onBoldPicked: {
+                editor.toggleBoldAtFocused()
+                stylePopup.visible = false
+            }
+            onStrikePicked: {
+                editor.toggleStrikeAtFocused()
+                stylePopup.visible = false
+            }
+            onDividerPicked: {
+                editor.insertDividerAtFocused()
                 stylePopup.visible = false
             }
         }

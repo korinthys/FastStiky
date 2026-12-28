@@ -221,11 +221,12 @@ Rectangle {
         return JSON.stringify({ lines: arr, spans: spans })
     }
 
-    // ---------- 字符级颜色区间（绝对纯文本坐标，[s, e)） ----------
+    // ---------- 字符级样式区间（绝对纯文本坐标，[s, e)；c=字色 b=底色 w=加粗 x=删除线） ----------
     function copySpans(list) {
         const out = []
         for (const sp of (list || [])) {
-            out.push({ s: sp.s, e: sp.e, c: sp.c || "", b: sp.b || "" })
+            out.push({ s: sp.s, e: sp.e, c: sp.c || "", b: sp.b || "",
+                       w: !!sp.w, x: !!sp.x })
         }
         return out
     }
@@ -237,29 +238,31 @@ Rectangle {
         for (let i = 0; i < a.length; ++i) {
             if (a[i].s !== b[i].s || a[i].e !== b[i].e
                     || (a[i].c || "") !== (b[i].c || "")
-                    || (a[i].b || "") !== (b[i].b || "")) {
+                    || (a[i].b || "") !== (b[i].b || "")
+                    || !!a[i].w !== !!b[i].w || !!a[i].x !== !!b[i].x) {
                 return false
             }
         }
         return true
     }
 
-    // 合并相邻/重叠且颜色完全一致的区间，裁掉空区间与越界部分
+    // 合并相邻/重叠且样式完全一致的区间，裁掉空区间与越界部分
     function mergeSpans(list, maxLen) {
         const clean = []
         for (const sp of (list || [])) {
             const s = Math.max(0, Number(sp.s) || 0)
             const e = Math.min(maxLen, Number(sp.e) || 0)
-            const c = sp.c || "", b = sp.b || ""
-            if (e > s && (c !== "" || b !== "")) {
-                clean.push({ s: s, e: e, c: c, b: b })
+            const c = sp.c || "", b = sp.b || "", w = !!sp.w, x = !!sp.x
+            if (e > s && (c !== "" || b !== "" || w || x)) {
+                clean.push({ s: s, e: e, c: c, b: b, w: w, x: x })
             }
         }
         clean.sort(function(x, y) { return x.s - y.s || x.e - y.e })
         const out = []
         for (const sp of clean) {
             const last = out.length > 0 ? out[out.length - 1] : null
-            if (last && sp.s <= last.e && last.c === sp.c && last.b === sp.b) {
+            if (last && sp.s <= last.e && last.c === sp.c && last.b === sp.b
+                    && last.w === sp.w && last.x === sp.x) {
                 last.e = Math.max(last.e, sp.e)
             } else {
                 out.push(sp)
@@ -278,8 +281,8 @@ Rectangle {
             const next = []
             for (const sp of out) {
                 if (cut > sp.s && cut < sp.e) {
-                    next.push({ s: sp.s, e: cut, c: sp.c, b: sp.b })
-                    next.push({ s: cut, e: sp.e, c: sp.c, b: sp.b })
+                    next.push({ s: sp.s, e: cut, c: sp.c, b: sp.b, w: sp.w, x: sp.x })
+                    next.push({ s: cut, e: sp.e, c: sp.c, b: sp.b, w: sp.w, x: sp.x })
                 } else {
                     next.push(sp)
                 }
@@ -314,20 +317,21 @@ Rectangle {
         const out = []
         for (const sp of list) {
             const a = sp.s, b = sp.e
+            const style = { c: sp.c || "", b: sp.b || "", w: !!sp.w, x: !!sp.x }
             if (b <= p) {
                 // 完全在编辑点左侧，不动
-                out.push({ s: a, e: b, c: sp.c || "", b: sp.b || "" })
+                out.push(Object.assign({ s: a, e: b }, style))
             } else if (a >= oldEnd && (delLen > 0 || a > p)) {
                 // 完全在编辑点右侧，整体平移
-                out.push({ s: a + delta, e: b + delta, c: sp.c || "", b: sp.b || "" })
+                out.push(Object.assign({ s: a + delta, e: b + delta }, style))
             } else if ((a < p && b > oldEnd) || (delLen === 0 && a <= p && b >= p)) {
                 // 编辑落在区间内部或紧贴起点：区间随之扩张/收缩
-                out.push({ s: a, e: b + delta, c: sp.c || "", b: sp.b || "" })
+                out.push(Object.assign({ s: a, e: b + delta }, style))
             } else {
                 // 部分被删除：保留未删一侧
                 const na = a < p ? a : p
                 const nb = b > oldEnd ? b + delta : p
-                out.push({ s: na, e: nb, c: sp.c || "", b: sp.b || "" })
+                out.push(Object.assign({ s: na, e: nb }, style))
             }
         }
         return mergeSpans(out, newText.length)
@@ -353,13 +357,16 @@ Rectangle {
         let order = 0
         for (let i = 0; i < lines.length; ++i) {
             const k = kinds.length > i ? kinds[i] : root.defaultLineStyle()
-            if (k.kind === "ordered" && !k.heading) {
+            // 分割线是空行标记：一旦在分割线上输入文字就恢复为普通正文行
+            const kind = (k.kind === "divider" && lines[i].length > 0)
+                         ? "text" : (k.kind || "text")
+            if (kind === "ordered" && !k.heading) {
                 ++order
             } else {
                 order = 0
             }
             lineModel.append({
-                kind: k.kind || "text",
+                kind: kind,
                 done: Boolean(k.done),
                 heading: k.heading || 0,
                 indent: Math.min(root.maxIndent, Math.max(0, Number(k.indent) || 0)),
@@ -390,7 +397,7 @@ Rectangle {
                 bgColor: ln.bgColor || "",
                 done: ln.kind === "todo" && ln.done,
                 indent: ln.indent || 0,
-                hasMarker: !ln.heading && ln.kind !== "text"
+                hasMarker: !ln.heading && ln.kind !== "text" && ln.kind !== "divider"
             })
         }
         const tokens = root.searchQuery === "" ? []
@@ -972,7 +979,7 @@ Rectangle {
         let spans = splitSpansAt(root.spans, [a, b])
         // 保证选区自身成为一个片段；已存在同区间则直接复用，避免重复叠加
         if (!spans.some(function(sp) { return sp.s === a && sp.e === b })) {
-            spans.push({ s: a, e: b, c: "", b: "" })
+            spans.push({ s: a, e: b, c: "", b: "", w: false, x: false })
         }
         spans = spans.map(function(sp) {
             let c = sp.c || "", bg = sp.b || ""
@@ -980,7 +987,7 @@ Rectangle {
                 if (isFg) c = val
                 else bg = val
             }
-            return { s: sp.s, e: sp.e, c: c, b: bg }
+            return { s: sp.s, e: sp.e, c: c, b: bg, w: !!sp.w, x: !!sp.x }
         })
         let kinds = null
         if (val === "") {
@@ -1010,16 +1017,116 @@ Rectangle {
         applyCharStyleToSelection({ bgColor: color })
     }
 
+    function spanFlagAllSet(spans, a, b, key) {
+        let covered = 0
+        for (const sp of spans) {
+            if (sp.e <= a || sp.s >= b) {
+                continue
+            }
+            if (sp[key]) {
+                covered += Math.min(b, sp.e) - Math.max(a, sp.s)
+            }
+        }
+        return covered >= b - a
+    }
+
+    // 字符级加粗 / 删除线：有选区则作用于选区，无选区则作用于当前整行文字
+    function applyCharStyleToggle(key) {
+        if (noteModel.showTrash || root.activeId <= 0 || edit.text.length === 0) {
+            return
+        }
+        let a = Math.min(edit.selectionStart, edit.selectionEnd)
+        let b = Math.max(edit.selectionStart, edit.selectionEnd)
+        const li = lineIndexAtPos(a)
+        if (li < 0) {
+            return
+        }
+        if (a === b) {
+            const ln = lineModel.get(li)
+            a = ln.startPos
+            b = ln.startPos + ln.lineLength
+            if (b <= a) {
+                return
+            }
+        }
+        const base = normalizeSpans(root.spans, edit.text.length)
+        const turnOn = !spanFlagAllSet(base, a, b, key)
+        let spans = splitSpansAt(base, [a, b])
+        if (!spans.some(function(sp) { return sp.s === a && sp.e === b })) {
+            spans.push({ s: a, e: b, c: "", b: "", w: false, x: false })
+        }
+        spans = spans.map(function(sp) {
+            if (sp.s >= a && sp.e <= b) {
+                const next = Object.assign({}, sp)
+                next[key] = turnOn
+                return next
+            }
+            return sp
+        })
+        mutate(function() {
+            root.spans = mergeSpans(spans, edit.text.length)
+        })
+        edit.forceActiveFocus()
+    }
+
+    function toggleBoldAtFocused() { applyCharStyleToggle("w") }
+    function toggleStrikeAtFocused() { applyCharStyleToggle("x") }
+
+    // 在当前行下方插入一条分割线（空行 + divider 行标记），并另起一行供继续输入
+    function insertDividerAtFocused() {
+        if (noteModel.showTrash || root.activeId <= 0) {
+            return
+        }
+        const li = lineIndexAtPos(Math.min(edit.selectionStart, edit.selectionEnd))
+        if (li < 0) {
+            return
+        }
+        const ln = lineModel.get(li)
+        const cut = ln.startPos + ln.lineLength
+        const kinds = kindsOf(lineModel)
+        kinds.splice(li + 1, 0,
+                     Object.assign(root.defaultLineStyle(), { kind: "divider" }),
+                     root.defaultLineStyle())
+        mutate(function() {
+            edit.text = edit.text.substring(0, cut) + "\n\n" + edit.text.substring(cut)
+            applyKinds(kinds)
+        }, cut + 2)
+        edit.forceActiveFocus()
+    }
+
+    function currentCharStyle() {
+        let a = Math.min(edit.selectionStart, edit.selectionEnd)
+        let b = Math.max(edit.selectionStart, edit.selectionEnd)
+        if (a === b) {
+            const li = lineIndexAtPos(a)
+            if (li < 0) {
+                return { bold: false, strike: false }
+            }
+            const ln = lineModel.get(li)
+            a = ln.startPos
+            b = ln.startPos + ln.lineLength
+            if (b <= a) {
+                return { bold: false, strike: false }
+            }
+        }
+        const spans = normalizeSpans(root.spans, edit.text.length)
+        return { bold: spanFlagAllSet(spans, a, b, "w"),
+                 strike: spanFlagAllSet(spans, a, b, "x") }
+    }
+
     function currentLineStyle() {
         const li = lineIndexAtPos(Math.min(edit.selectionStart, edit.selectionEnd))
         if (li < 0) {
-            return { heading: 0, textColor: "", bgColor: "" }
+            return { heading: 0, textColor: "", bgColor: "", bold: false, strike: false }
         }
         const ln = lineModel.get(li)
+        const cur = currentCharStyle()
         return {
             heading: ln.heading || 0,
             textColor: ln.textColor || "",
-            bgColor: ln.bgColor || ""
+            bgColor: ln.bgColor || "",
+            bold: cur.bold,
+            strike: cur.strike
         }
     }
 
@@ -1168,6 +1275,17 @@ Rectangle {
                                 root.redo()
                                 return
                             }
+                            if (event.key === Qt.Key_B) {
+                                event.accepted = true
+                                root.toggleBoldAtFocused()
+                                return
+                            }
+                        }
+                        if (event.key === Qt.Key_X && (event.modifiers & Qt.ControlModifier)
+                                && (event.modifiers & Qt.ShiftModifier)) {
+                            event.accepted = true
+                            root.toggleStrikeAtFocused()
+                            return
                         }
                         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                             event.accepted = true
@@ -1255,6 +1373,22 @@ Rectangle {
                         id: markerRepeater
                         model: lineModel
                         delegate: FsLineMarker {}
+                    }
+
+                    Repeater {
+                        model: lineModel
+                        Item {
+                            x: 2
+                            y: (model.lineY || 0) + (model.lineHeight || 0) / 2
+                            width: parent.width - 4
+                            height: 1
+                            visible: model.kind === "divider"
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "#55555C"
+                                opacity: 0.75
+                            }
+                        }
                     }
                 }
 

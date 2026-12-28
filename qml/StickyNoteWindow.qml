@@ -73,6 +73,8 @@ Window {
         stylePopup.currentHeading = cur.heading
         stylePopup.currentTextColor = cur.textColor
         stylePopup.currentBgColor = cur.bgColor
+        stylePopup.currentBold = !!cur.bold
+        stylePopup.currentStrike = !!cur.strike
         stickyWin.styleMenuOpen = !stickyWin.styleMenuOpen
         stickyWin.colorMenuOpen = false
     }
@@ -260,6 +262,18 @@ Window {
                 }
                 onBgColorPicked: function(color) {
                     editor.setBgColorAtFocused(color)
+                    stickyWin.styleMenuOpen = false
+                }
+                onBoldPicked: {
+                    editor.toggleBoldAtFocused()
+                    stickyWin.styleMenuOpen = false
+                }
+                onStrikePicked: {
+                    editor.toggleStrikeAtFocused()
+                    stickyWin.styleMenuOpen = false
+                }
+                onDividerPicked: {
+                    editor.insertDividerAtFocused()
                     stickyWin.styleMenuOpen = false
                 }
             }

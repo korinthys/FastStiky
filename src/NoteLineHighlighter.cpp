@@ -33,6 +33,8 @@ struct SpanStyle
     int end = 0;
     QString textColor;
     QString bgColor;
+    bool bold = false;
+    bool strike = false;
 };
 
 LineStyle ParseLine(const QVariant &v)
@@ -56,7 +58,10 @@ QVector<SpanStyle> ParseSpans(const QVariantList &list)
         s.end = m.value(QStringLiteral("e")).toInt();
         s.textColor = m.value(QStringLiteral("c")).toString();
         s.bgColor = m.value(QStringLiteral("b")).toString();
-        if (s.end > s.start && (!s.textColor.isEmpty() || !s.bgColor.isEmpty())) {
+        s.bold = m.value(QStringLiteral("w")).toBool();
+        s.strike = m.value(QStringLiteral("x")).toBool();
+        if (s.end > s.start && (!s.textColor.isEmpty() || !s.bgColor.isEmpty()
+                                || s.bold || s.strike)) {
             out.push_back(s);
         }
     }
@@ -182,6 +187,12 @@ protected:
                 if (!sp.bgColor.isEmpty()) {
                     const QColor c(sp.bgColor);
                     if (c.isValid()) fmt.setBackground(c);
+                }
+                if (sp.bold) {
+                    fmt.setFontWeight(QFont::Bold);
+                }
+                if (sp.strike) {
+                    fmt.setFontStrikeOut(true);
                 }
             }
             // 搜索关键字为临时视觉高亮，优先级高于用户设置的字符/行颜色

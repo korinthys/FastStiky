@@ -1,15 +1,20 @@
 import QtQuick
 import "."
 
-// 极简行样式面板：第一行横排文本符号（当前项白框）+ 字体颜色 + 背景颜色
+// 极简行样式面板：标题级别 + 加粗/删除线/分割线 + 字体颜色 + 背景颜色
 Rectangle {
     id: popup
     property int currentHeading: 0
     property string currentTextColor: ""
     property string currentBgColor: ""
+    property bool currentBold: false
+    property bool currentStrike: false
     signal headingPicked(int level)
     signal textColorPicked(string color)
     signal bgColorPicked(string color)
+    signal boldPicked()
+    signal strikePicked()
+    signal dividerPicked()
 
     // 默认（无格式）/ 红 / 黄 / 绿
     readonly property var textColors: [
@@ -20,7 +25,7 @@ Rectangle {
     ]
 
     width: 136
-    height: 28 * 3 + 3 * 2 + 10
+    height: 28 * 4 + 3 * 2 + 10
     radius: 9
     color: "#292A2D"
     border.color: "#4A4946"
@@ -79,6 +84,42 @@ Rectangle {
             current: popup.currentBgColor
             onPicked: function(color) { popup.bgColorPicked(color) }
         }
+
+        Item {
+            width: parent.width
+            height: 28
+
+            Image {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15
+                height: 15
+                source: "qrc:/icons/text.svg"
+                opacity: 0.7
+            }
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                FsFormatBtn {
+                    mark: "B"
+                    boldMark: true
+                    selected: popup.currentBold
+                    onClicked: popup.boldPicked()
+                }
+                FsFormatBtn {
+                    mark: "S"
+                    strikeMark: true
+                    selected: popup.currentStrike
+                    onClicked: popup.strikePicked()
+                }
+                FsFormatBtn {
+                    ruleMark: true
+                    onClicked: popup.dividerPicked()
+                }
+            }
+        }
     }
 
     component FsHeadingBtn: Item {
@@ -111,6 +152,56 @@ Rectangle {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: hbtn.clicked()
+        }
+    }
+
+    component FsFormatBtn: Item {
+        id: fbtn
+        property string mark: ""
+        property bool boldMark: false
+        property bool strikeMark: false
+        property bool ruleMark: false
+        property bool selected: false
+        signal clicked()
+        width: 21
+        height: 21
+        Rectangle {
+            anchors.centerIn: parent
+            width: 19
+            height: 19
+            radius: 4
+            color: fbtn.selected ? "#3D3E44" : (fma.containsMouse ? "#3A3A3E" : "transparent")
+            border.color: fbtn.selected ? "#F2F2F5" : "#55555A"
+            border.width: fbtn.selected ? 1.5 : 1
+        }
+        Text {
+            anchors.centerIn: parent
+            visible: !fbtn.ruleMark
+            text: fbtn.mark
+            color: "#E8E8EC"
+            font.family: "Times New Roman, Georgia"
+            font.pixelSize: 13
+            font.bold: fbtn.boldMark
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            visible: fbtn.strikeMark
+            width: 11
+            height: 1.4
+            color: "#E8E8EC"
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            visible: fbtn.ruleMark
+            width: 13
+            height: 1.6
+            color: "#E8E8EC"
+        }
+        MouseArea {
+            id: fma
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: fbtn.clicked()
         }
     }
 
