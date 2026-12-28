@@ -1,7 +1,7 @@
 import QtQuick
 import "."
 
-// 极简行样式面板：标题级别 + 加粗/删除线/分割线 + 字体颜色 + 背景颜色
+// 极简样式面板：第一行标题级别 + 加粗/删除线/分割线；下方字体颜色 + 背景颜色
 Rectangle {
     id: popup
     property int currentHeading: 0
@@ -24,8 +24,8 @@ Rectangle {
         { value: "" }, { value: "#6E3A3A" }, { value: "#615A30" }, { value: "#305441" }
     ]
 
-    width: 136
-    height: 28 * 4 + 3 * 2 + 10
+    width: 204
+    height: 28 * 3 + 2 * 2 + 10
     radius: 9
     color: "#292A2D"
     border.color: "#4A4946"
@@ -69,39 +69,6 @@ Rectangle {
                         onClicked: popup.headingPicked(modelData.level)
                     }
                 }
-            }
-        }
-
-        FsColorRow {
-            iconSource: "qrc:/icons/color.svg"
-            colors: popup.textColors
-            current: popup.currentTextColor
-            onPicked: function(color) { popup.textColorPicked(color) }
-        }
-        FsColorRow {
-            iconSource: "qrc:/icons/bgcolor.svg"
-            colors: popup.bgColors
-            current: popup.currentBgColor
-            onPicked: function(color) { popup.bgColorPicked(color) }
-        }
-
-        Item {
-            width: parent.width
-            height: 28
-
-            Image {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: 15
-                height: 15
-                source: "qrc:/icons/text.svg"
-                opacity: 0.7
-            }
-            Row {
-                anchors.left: parent.left
-                anchors.leftMargin: 20
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
                 FsFormatBtn {
                     mark: "B"
                     boldMark: true
@@ -119,6 +86,19 @@ Rectangle {
                     onClicked: popup.dividerPicked()
                 }
             }
+        }
+
+        FsColorRow {
+            iconSource: "qrc:/icons/color.svg"
+            colors: popup.textColors
+            current: popup.currentTextColor
+            onPicked: function(color) { popup.textColorPicked(color) }
+        }
+        FsColorRow {
+            iconSource: "qrc:/icons/bgcolor.svg"
+            colors: popup.bgColors
+            current: popup.currentBgColor
+            onPicked: function(color) { popup.bgColorPicked(color) }
         }
     }
 
