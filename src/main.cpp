@@ -47,12 +47,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(QStringLiteral("FastStiky"));
 
 #ifdef Q_OS_WIN
-    // 深色界面下 DirectWrite + ClearType 子像素抗锯齿会产生红蓝彩边，看起来像文字发虚。
-    // 切到 Windows GDI 字体引擎并禁用子像素抗锯齿，走纯灰度平滑，
-    // 仅影响本进程，不改动用户的系统 ClearType 设置。
-    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-        qputenv("QT_QPA_PLATFORM", "windows:nodirectwrite");
-    }
+    // 保留 DirectWrite 中文渲染（比 GDI 灰度更锐利），同时由 AppFonts 对应用字体
+    // 禁用子像素抗锯齿：深色背景无红蓝彩边，也不改动用户的系统 ClearType 设置。
 #endif
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
@@ -70,7 +66,7 @@ int main(int argc, char *argv[])
     fonts.applyStartupFont();
 
     QQuickStyle::setStyle(QStringLiteral("Basic"));
-    // 原生文本渲染 + 全提示，配合 GDI 灰度平滑得到最锐利的笔画边缘
+    // 原生文本渲染，配合灰度抗锯齿与按字体自适应的提示策略得到锐利笔画边缘
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
     qmlRegisterType<NoteLineHighlighter>("FastStiky", 1, 0, "NoteLineHighlighter");
     qmlRegisterType<NoteImageHelper>("FastStiky", 1, 0, "NoteImageHelper");

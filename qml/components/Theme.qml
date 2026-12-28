@@ -17,8 +17,8 @@ QtObject {
     readonly property color danger: "#E5534B"
     readonly property font mainFont: Qt.font({
         family: appFonts.effectiveFamily,
-        weight: Font.Medium,
+        weight: appFonts.bodyWeight,
         pixelSize: 13,
-        hintingPreference: Font.PreferFullHinting
+        hintingPreference: appFonts.hintingPreference
     })
 }

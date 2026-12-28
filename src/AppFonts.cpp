@@ -31,15 +31,31 @@ QString DefaultFamily()
     return QString();
 }
 
-void ApplyAppFont(const QString &family)
+// 是否仅有 Regular 一个字重（例如只安装了 LXGWWenKai-Regular 的霞鹜文楷）
+bool HasMediumOrBoldFace(const QString &family)
+{
+    const QStringList styles = QFontDatabase::styles(family);
+    for (const QString &st : styles) {
+        const QString lower = st.toLower();
+        if (lower.contains(QStringLiteral("medium")) || lower.contains(QStringLiteral("bold"))
+            || lower.contains(QStringLiteral("semibold")) || lower.contains(QStringLiteral("demibold"))
+            || lower.contains(QStringLiteral("heavy")) || lower.contains(QStringLiteral("black"))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ApplyAppFont(const QString &family, int weight, int hinting)
 {
     QFont font = QGuiApplication::font();
     if (!family.isEmpty()) {
         font.setFamily(family);
     }
-    font.setWeight(QFont::Medium);
+    font.setWeight(static_cast<QFont::Weight>(weight));
+    font.setHintingPreference(static_cast<QFont::HintingPreference>(hinting));
 #ifdef Q_OS_WIN
-    // 与 nodirectwrite + NativeTextRendering 配合，避免深色背景子像素彩边
+    // DirectWrite + 禁用子像素抗锯齿：深色背景无红蓝彩边，且比 GDI 灰度渲染更锐利
     font.setStyleStrategy(
         static_cast<QFont::StyleStrategy>(font.styleStrategy() | QFont::NoSubpixelAntialias));
 #endif
@@ -96,5 +112,12 @@ void AppFonts::apply(const QString &preferred)
     const bool hasPreferred = isInstalled(preferred);
     m_installed = preferred.isEmpty() || hasPreferred;
     m_effective = hasPreferred ? preferred : DefaultFamily();
-    ApplyAppFont(m_effective);
+    // 只有一个 Regular 字重的楷体/细体：笔画细、小字号下发虚，
+    // 用合成粗体 + 关闭全提示 + 字号 +1 补足笔画分量与清晰度；
+    // 有真实 Medium/Bold 字重的黑体保持原有锐利调校。
+    const bool singleWeight = !m_effective.isEmpty() && !HasMediumOrBoldFace(m_effective);
+    m_bodyWeight = singleWeight ? QFont::Bold : QFont::Medium;
+    m_hintingPreference = singleWeight ? QFont::PreferNoHinting : QFont::PreferFullHinting;
+    m_fontSizeDelta = singleWeight ? 1 : 0;
+    ApplyAppFont(m_effective, m_bodyWeight, m_hintingPreference);
 }

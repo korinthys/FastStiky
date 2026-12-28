@@ -17,7 +17,7 @@ Rectangle {
     property int contentBottomMargin: 10
     property int activeId: -1
     property string searchQuery: ""
-    property int fontSize: 14
+    property int fontSize: 14 + appFonts.fontSizeDelta
     property color textColor: "#FFFFFF"
     property color faintColor: th.faint
     property color scrollColor: th.faint
@@ -1105,7 +1105,7 @@ Rectangle {
                     font.family: th.mainFont.family
                     font.weight: th.mainFont.weight
                     font.pixelSize: root.fontSize
-                    font.hintingPreference: Font.PreferFullHinting
+                    font.hintingPreference: th.mainFont.hintingPreference
                     renderType: TextEdit.NativeRendering
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true

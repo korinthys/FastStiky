@@ -108,8 +108,10 @@ protected:
         QTextCharFormat base;
         const int extra = st.heading == 1 ? 6 : st.heading == 2 ? 3 : st.heading == 3 ? 1 : 0;
         base.setProperty(QTextFormat::FontPixelSize, *m_basePx + extra);
-        // 正文用 Medium(500) 保持笔画饱满；标题与搜索命中仍用 Bold
-        base.setFontWeight(st.heading > 0 ? QFont::Bold : QFont::Medium);
+        // 正文跟随应用字体字重（单字重细体会启用合成粗体以保持笔画饱满）；
+        // 标题与搜索命中仍用 Bold
+        base.setFontWeight(st.heading > 0 ? QFont::Bold
+                                          : document()->defaultFont().weight());
 
         QColor fg = st.textColor.isEmpty() ? QColor(*m_defaultColor) : QColor(st.textColor);
         if (!fg.isValid()) {
