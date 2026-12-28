@@ -2,16 +2,42 @@ import QtQuick
 import QtQuick.Controls
 import "."
 
-// 绿色便携版设置：开机启动 + 界面字体（仅选择系统已安装字体）+ 数据目录入口
-// 根 Item 在下拉展开时扩大命中区域，避免下拉浮层超出面板几何后点不到
+// 紧凑设置面板：开机启动、界面字体、数据目录与快捷键一览
+// 根 Item 在下拉展开时覆盖浮层几何，避免下拉超出面板后点不到
 Item {
     id: popup
-    width: 286
-    height: fontMenuOpen ? 520 : 266
+    width: 272
+    height: Math.max(panel.height, fontDropdown.y + fontDropdown.height + 8)
 
     property bool fontMenuOpen: false
     // 字体列表只在弹窗创建时枚举一次，打开与滚动不再查询系统字体表
     property var allFonts: [""].concat(appFonts.chineseFamilies())
+
+    readonly property var shortcutSections: [
+        { title: "全局", items: [
+            ["Ctrl+Space", "鼠标位置新建贴片"]
+        ]},
+        { title: "编辑", items: [
+            ["Alt+1", "Aa 样式面板"],
+            ["Alt+2 / 3 / 4", "复选框 / 无序 / 有序"],
+            ["Ctrl+B", "加粗"],
+            ["Ctrl+Shift+X", "删除线"],
+            ["Ctrl+Shift+-", "分割线"],
+            ["Ctrl+V", "粘贴图片或富文本"],
+            ["Ctrl+Z / Y", "撤销 / 重做"],
+            ["Tab / Shift+Tab", "增减缩进"]
+        ]},
+        { title: "主界面", items: [
+            ["Ctrl+F", "聚焦搜索"],
+            ["Esc", "清空搜索"],
+            ["Ctrl+D", "删除当前便签"]
+        ]},
+        { title: "贴片", items: [
+            ["Alt+5", "便签颜色"],
+            ["Alt+M", "回到主界面"],
+            ["Ctrl+W", "关闭贴片"]
+        ]}
+    ]
 
     Theme { id: th }
 
@@ -25,50 +51,32 @@ Item {
 
     Rectangle {
         id: panel
-        width: 286
-        height: 266
+        width: 272
+        height: contentCol.implicitHeight + 24
         radius: 9
         color: "#292A2D"
         border.color: "#4A4946"
         border.width: 1
 
         Column {
+            id: contentCol
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 9
+            anchors.margins: 12
+            spacing: 7
 
-            Item {
+            Text {
                 width: parent.width
-                height: 18
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "设置"
-                    color: th.text
-                    font.family: th.mainFont.family
-                    font.pixelSize: 13
-                    font.bold: true
-                }
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 58
-                    height: 17
-                    radius: 4
-                    color: "#35363A"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "绿色便携版"
-                        color: th.subtext
-                        font.family: th.mainFont.family
-                        font.pixelSize: 9
-                    }
-                }
+                height: 20
+                text: "设置"
+                color: th.text
+                font.family: th.mainFont.family
+                font.pixelSize: 13
+                font.bold: true
             }
 
             Item {
                 width: parent.width
-                height: 36
+                height: 28
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -78,7 +86,6 @@ Item {
                     font.pixelSize: 12
                 }
                 Rectangle {
-                    id: toggle
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34
@@ -103,15 +110,6 @@ Item {
                 }
             }
 
-            Text {
-                width: parent.width
-                text: "随 Windows 登录自动运行（使用启动快捷方式，不写注册表）"
-                color: th.faint
-                font.family: th.mainFont.family
-                font.pixelSize: 10
-                wrapMode: Text.Wrap
-            }
-
             Rectangle {
                 width: parent.width
                 height: 1
@@ -121,7 +119,7 @@ Item {
             Item {
                 id: fontRow
                 width: parent.width
-                height: 34
+                height: 28
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -169,15 +167,16 @@ Item {
                 }
             }
 
+            // 仅在所选字体缺失时提示；正常状态不占空间
             Text {
                 width: parent.width
-                text: !appFonts.installed
-                      ? "本机未安装「" + appFonts.fontFamily + "」，暂用 " + appFonts.effectiveFamily
-                      : "需先在系统中安装字体，此处仅选择；切换立即生效"
-                color: appFonts.installed ? th.faint : "#E5A93C"
+                visible: !appFonts.installed
+                height: visible ? 16 : 0
+                text: "未安装「" + appFonts.fontFamily + "」，暂用 " + appFonts.effectiveFamily
+                color: "#E5A93C"
                 font.family: th.mainFont.family
                 font.pixelSize: 10
-                wrapMode: Text.Wrap
+                elide: Text.ElideRight
             }
 
             Rectangle {
@@ -188,10 +187,10 @@ Item {
 
             Item {
                 width: parent.width
-                height: 34
+                height: 28
                 Text {
                     anchors.left: parent.left
-                    anchors.top: parent.top
+                    anchors.verticalCenter: parent.verticalCenter
                     text: "数据目录"
                     color: th.text
                     font.family: th.mainFont.family
@@ -199,7 +198,7 @@ Item {
                 }
                 Text {
                     anchors.right: parent.right
-                    anchors.top: parent.top
+                    anchors.verticalCenter: parent.verticalCenter
                     text: "打开文件夹"
                     color: th.primary
                     font.family: th.mainFont.family
@@ -211,15 +210,87 @@ Item {
                         onClicked: appPaths.openDataFolder()
                     }
                 }
-                Text {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    text: appPaths.dataDir()
-                    color: th.faint
-                    font.family: th.mainFont.family
-                    font.pixelSize: 10
-                    elide: Text.ElideMiddle
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: th.divider
+            }
+
+            Text {
+                width: parent.width
+                height: 18
+                text: "快捷键"
+                color: th.faint
+                font.family: th.mainFont.family
+                font.pixelSize: 11
+                font.bold: true
+            }
+
+            Flickable {
+                width: parent.width
+                height: 268
+                contentWidth: width
+                contentHeight: shortcutsCol.implicitHeight
+                clip: true
+                flickableDirection: Flickable.VerticalFlick
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    width: 5
+                    policy: ScrollBar.AsNeeded
+                }
+
+                Column {
+                    id: shortcutsCol
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: popup.shortcutSections
+                        Column {
+                            width: parent.width
+                            spacing: 1
+                            Text {
+                                text: modelData.title
+                                color: th.faint
+                                font.family: th.mainFont.family
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                            Repeater {
+                                model: modelData.items
+                                Row {
+                                    width: parent.width
+                                    height: 22
+                                    spacing: 8
+                                    Rectangle {
+                                        width: 100
+                                        height: 19
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        radius: 4
+                                        color: "#35363A"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData[0]
+                                            color: "#F2F2F5"
+                                            font.family: th.mainFont.family
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                    Text {
+                                        width: parent.width - 108
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData[1]
+                                        color: th.subtext
+                                        font.family: th.mainFont.family
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -230,10 +301,10 @@ Item {
         id: fontDropdown
         visible: fontMenuOpen
         z: 2
-        width: 258
+        width: 248
         height: 232
-        x: 14
-        y: 14 + fontRow.y + fontBtn.y + fontBtn.height + 4
+        x: 12
+        y: 12 + fontRow.y + fontBtn.y + fontBtn.height + 4
         radius: 8
         color: "#29292D"
         border.color: th.divider

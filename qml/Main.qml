@@ -411,10 +411,4 @@ ApplicationWindow {
         anchors.bottom: parent.bottom
         edges: Qt.RightEdge | Qt.BottomEdge
     }
-
-    ShortcutHelp {
-        id: shortcutHelp
-        anchors.fill: parent
-        visible: false
-    }
 }

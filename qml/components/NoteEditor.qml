@@ -1421,6 +1421,13 @@ Rectangle {
                             root.toggleStrikeAtFocused()
                             return
                         }
+                        if ((event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore)
+                                && (event.modifiers & Qt.ControlModifier)
+                                && (event.modifiers & Qt.ShiftModifier)) {
+                            event.accepted = true
+                            root.insertDividerAtFocused()
+                            return
+                        }
                         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                             event.accepted = true
                             root.indentSelection(event.key === Qt.Key_Backtab ? -1 : 1)

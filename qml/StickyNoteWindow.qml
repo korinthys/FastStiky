@@ -407,12 +407,6 @@ Window {
         }
     }
 
-    ShortcutHelp {
-        id: shortcutHelp
-        anchors.fill: parent
-        visible: false
-    }
-
     component FsHeadBtn: Item {
         id: hbtn
         property string icon: ""

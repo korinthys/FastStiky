@@ -147,7 +147,7 @@ Rectangle {
         FsToolButton {
             id: settingsBtn
             icon: "qrc:/icons/settings.svg"
-            tip: "设置 · 开机启动 / 数据目录"
+            tip: "设置"
             onClicked: root.settingsRequested(Qt.point(settingsBtn.x, settingsBtn.y + settingsBtn.height))
         }
     }

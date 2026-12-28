@@ -56,6 +56,8 @@ windeployqt --release --qmldir qml build/FastStiky.exe
 
 ## 快捷键
 
+完整快捷键一览见主界面右上角「设置」面板，常用键如下：
+
 | 按键 | 作用 |
 |---|---|
 | `Ctrl+Space` | 全局新建桌面贴片 |
@@ -64,11 +66,9 @@ windeployqt --release --qmldir qml build/FastStiky.exe
 | `Ctrl+W` | 关闭当前贴片 |
 | `Alt+1` | 打开 Aa 样式面板 |
 | `Alt+2` / `Alt+3` / `Alt+4` | 插入复选框 / 无序列表 / 有序列表 |
-| `Ctrl+B` / `Ctrl+Shift+X` | 加粗 / 删除线（选中文字或当前行） |
+| `Ctrl+B` / `Ctrl+Shift+X` / `Ctrl+Shift+-` | 加粗 / 删除线 / 分割线（选中文字或当前行） |
 | `Alt+5` | 贴片调色板 |
 | `Alt+M` | 贴片打开主界面定位该便签 |
-| `F1` | 显示快捷键帮助 |
-| `Esc` | 关闭当前弹层 |
 
 ## 数据存储
 
