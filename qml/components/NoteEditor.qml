@@ -6,7 +6,7 @@ import FastStiky 1.0
 // 退格/Delete/Ctrl+A/选区/输入法/光标全部由 Qt 原生处理；
 // 正文只存纯文本，行类型与字符样式存 styles；
 // 行样式（标题、字色、背景色）由 QSyntaxHighlighter 施加，不污染纯文本；
-// 撤销重做由编辑器级快照栈统一接管（详见 docs/EditorDesign.md）。
+// 撤销重做由编辑器级快照栈统一接管。
 Rectangle {
     id: root
     color: root.background

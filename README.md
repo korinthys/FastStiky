@@ -33,7 +33,6 @@ FastStiky 是一款面向 Windows 的绿色便携便签软件，基于 Qt 6 + QM
 │   └── FastStiky.rc.in
 ├── qml/                    # QML 界面（Main、StickyNoteWindow、components、icons）
 ├── tools/make_icon.py      # 由 SVG 生成多尺寸 ICO 的辅助脚本
-├── docs/EditorDesign.md    # 编辑器设计契约（设计演进记录）
 └── FastStiky_Portable/     # 构建与部署产物目录（已由 .gitignore 排除）
 ```
 
