@@ -68,6 +68,7 @@ Rectangle {
         id: imageHelper
         textDocument: edit.textDocument
     }
+    MarkdownPaste { id: mdPaste }
 
     function defaultLineStyle() {
         return { kind: "text", done: false, heading: 0, indent: 0,
@@ -681,6 +682,85 @@ Rectangle {
         }, caret)
         edit.forceActiveFocus()
         return true
+    }
+
+    // 粘贴 Markdown：只在粘贴入口转成原生行/字符样式，持久化仍是纯文本 + styles
+    function pasteMarkdown(md) {
+        if (noteModel.showTrash || root.activeId <= 0) {
+            return
+        }
+        root.fullSelectedText = ""
+        root.fullReplacePending = false
+        const a = Math.min(edit.selectionStart, edit.selectionEnd)
+        const b = Math.max(edit.selectionStart, edit.selectionEnd)
+        const oldText = edit.text
+        const oldKinds = kindsOf(lineModel)
+        const mdText = md.text
+        const mdLines = md.lines
+        const mdSpans = normalizeSpans(md.spans, mdText.length)
+        const newText = oldText.substring(0, a) + mdText + oldText.substring(b)
+
+        // 行样式：按替换区间前后拼接，半行处与相邻行合并并沿用该行原样式
+        const fa = lineIndexAtPos(a)
+        const aAtStart = (a === lineModel.get(fa).startPos)
+        let newKinds = oldKinds.slice(0, aAtStart ? fa : fa + 1)
+        for (let i = (aAtStart ? 0 : 1); i < mdLines.length; ++i) {
+            newKinds.push(Object.assign({}, mdLines[i]))
+        }
+        let suffixFirst = oldKinds.length
+        if (b < oldText.length) {
+            const lb = lineIndexAtPos(b)
+            suffixFirst = (b === lineModel.get(lb).startPos) ? lb : lb + 1
+        }
+        for (let i = suffixFirst; i < oldKinds.length; ++i) {
+            newKinds.push(Object.assign({}, oldKinds[i]))
+        }
+        const expectedLines = newText.split("\n").length
+        while (newKinds.length < expectedLines) {
+            newKinds.push(root.defaultLineStyle())
+        }
+        if (newKinds.length > expectedLines) {
+            newKinds = newKinds.slice(0, expectedLines)
+        }
+
+        // 字符样式：旧区间按替换点平移/裁剪，再叠加 Markdown 解析出的加粗/删除线
+        const delta = mdText.length - (b - a)
+        let shifted = []
+        for (let i = 0; i < root.spans.length; ++i) {
+            const sp = root.spans[i]
+            if (sp.e <= a) {
+                shifted.push(Object.assign({}, sp))
+            } else if (sp.s >= b) {
+                shifted.push({ s: sp.s + delta, e: sp.e + delta,
+                               c: sp.c, b: sp.b, w: sp.w, x: sp.x })
+            } else {
+                if (sp.s < a) {
+                    shifted.push({ s: sp.s, e: a, c: sp.c, b: sp.b, w: sp.w, x: sp.x })
+                }
+                if (sp.e > b) {
+                    shifted.push({ s: a + mdText.length, e: sp.e + delta,
+                                   c: sp.c, b: sp.b, w: sp.w, x: sp.x })
+                }
+            }
+        }
+        for (let i = 0; i < mdSpans.length; ++i) {
+            const sp = mdSpans[i]
+            shifted.push({ s: a + sp.s, e: a + sp.e, c: sp.c || "", b: sp.b || "",
+                           w: Boolean(sp.w), x: Boolean(sp.x) })
+        }
+
+        clearImageResize()
+        root.selectedImagePos = -1
+        mutating = true
+        edit.text = newText
+        applyKinds(newKinds)
+        root.spans = normalizeSpans(shifted, newText.length)
+        mutating = false
+        refreshHighlight()
+        edit.cursorPosition = a + mdText.length
+        commitSnapshot(true)
+        scheduleSave()
+        refreshMarkerPositions()
     }
 
     // ---------- 图片选中与四角拖拽缩放 ----------
@@ -1302,6 +1382,12 @@ Rectangle {
                             if (event.key === Qt.Key_V) {
                                 if (root.pasteClipboardImage()) {
                                     event.accepted = true
+                                    return
+                                }
+                                const md = mdPaste.clipboardMarkdown()
+                                if (md.ok) {
+                                    event.accepted = true
+                                    root.pasteMarkdown(md)
                                     return
                                 }
                                 // 全选后粘贴纯文本：整篇替换，不继承旧首行复选框

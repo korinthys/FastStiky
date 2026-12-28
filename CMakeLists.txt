@@ -36,6 +36,8 @@ qt_add_executable(FastStiky WIN32
     src/NoteLineHighlighter.cpp
     src/NoteImageHelper.h
     src/NoteImageHelper.cpp
+    src/MarkdownPaste.h
+    src/MarkdownPaste.cpp
     src/PortablePaths.h
     src/PortablePaths.cpp
 )

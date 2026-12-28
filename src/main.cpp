@@ -5,6 +5,7 @@
 #include "NoteSession.h"
 #include "NoteLineHighlighter.h"
 #include "NoteImageHelper.h"
+#include "MarkdownPaste.h"
 #include "PortablePaths.h"
 
 #include <QApplication>
@@ -70,6 +71,7 @@ int main(int argc, char *argv[])
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
     qmlRegisterType<NoteLineHighlighter>("FastStiky", 1, 0, "NoteLineHighlighter");
     qmlRegisterType<NoteImageHelper>("FastStiky", 1, 0, "NoteImageHelper");
+    qmlRegisterType<MarkdownPaste>("FastStiky", 1, 0, "MarkdownPaste");
 
     NoteListModel model;
     NoteSession session(&model);
