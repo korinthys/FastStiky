@@ -1182,7 +1182,8 @@ Rectangle {
                 width: flick.width
                 height: Math.max(flick.height, edit.contentHeight + 12)
 
-                // 空行/空复选框行没有可见字符，用行背景显式标出鼠标或全选命中的行
+                // 仅空行/空复选框行没有可见字符，用行背景显式标出鼠标或全选命中的行；
+                // 含文字的行交给 TextEdit 原生 selectionColor，避免未选中的段前文字也变蓝
                 Repeater {
                     model: lineModel
                     Rectangle {
@@ -1193,7 +1194,8 @@ Rectangle {
                         radius: 3
                         color: "#3A4C6A"
                         opacity: 0.55
-                        visible: edit.selectionStart !== edit.selectionEnd
+                        visible: model.lineLength === 0
+                                 && edit.selectionStart !== edit.selectionEnd
                                  && root.selFrom >= 0
                                  && index >= root.selFrom && index <= root.selTo
                     }
