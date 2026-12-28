@@ -13,23 +13,14 @@ Rectangle {
     border.width: 1
 
     property bool fontMenuOpen: false
-    property var allFonts: appFonts.chineseFamilies()
-    property string fontFilter: ""
-    readonly property var filteredFonts: {
-        const q = fontFilter.trim().toLowerCase()
-        const list = [""].concat(allFonts)
-        if (!q) return list
-        return list.filter(function(f) {
-            return f === "" || f.toLowerCase().indexOf(q) >= 0
-        })
-    }
+    // 字体列表只在弹窗创建时枚举一次，打开与滚动不再查询系统字体表
+    property var allFonts: [""].concat(appFonts.chineseFamilies())
 
     Theme { id: th }
 
     onVisibleChanged: {
         if (visible) {
             appPaths.refreshAutoStart()
-            allFonts = appFonts.chineseFamilies()
         } else {
             fontMenuOpen = false
         }
@@ -168,21 +159,17 @@ Rectangle {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        fontMenuOpen = !fontMenuOpen
-                        fontFilter = ""
-                        fontSearch.text = ""
-                    }
+                    onClicked: fontMenuOpen = !fontMenuOpen
                 }
             }
 
-            // 字体下拉列表：列出系统支持简体中文的家族，按自身字形预览，可搜索定位
+            // 字体下拉列表：一次枚举、直接滚动浏览，统一字体渲染避免滚动时反复加载字体
             Rectangle {
                 id: fontDropdown
                 visible: fontMenuOpen
                 z: 10
                 width: 258
-                height: 240
+                height: 232
                 anchors.top: parent.bottom
                 anchors.topMargin: 4
                 anchors.right: fontBtn.right
@@ -191,46 +178,12 @@ Rectangle {
                 border.color: th.divider
                 border.width: 1
 
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: 4
-                    height: 28
-                    radius: 5
-                    color: "#35363A"
-                    TextInput {
-                        id: fontSearch
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: th.text
-                        font.family: th.mainFont.family
-                        font.pixelSize: 11
-                        onTextChanged: fontFilter = text
-                    }
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: fontSearch.text.length === 0
-                        text: "搜索字体（如 LXGW、霞鹜文楷）"
-                        color: th.faint
-                        font.family: th.mainFont.family
-                        font.pixelSize: 11
-                    }
-                }
-
                 ListView {
-                    anchors.top: parent.top
-                    anchors.topMargin: 36
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
+                    anchors.fill: parent
                     anchors.margins: 4
                     clip: true
-                    model: filteredFonts
+                    cacheBuffer: 60
+                    model: allFonts
                     ScrollBar.vertical: ScrollBar {
                         width: 6
                         policy: ScrollBar.AsNeeded
@@ -252,7 +205,7 @@ Rectangle {
                             text: modelData === "" ? "自动（推荐）" : modelData
                             color: (modelData === "" || appFonts.fontFamily === modelData)
                                    ? th.primary : th.text
-                            font.family: modelData || th.mainFont.family
+                            font.family: th.mainFont.family
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
