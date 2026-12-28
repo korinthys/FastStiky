@@ -72,3 +72,7 @@ windeployqt --release --qmldir qml build/FastStiky.exe
 ## 数据存储
 
 全部数据位于 exe 同级 `Data/`，可通过环境变量 `FASTSTIKY_DATA_DIR` 覆盖。便携目录整体搬移后数据与开机启动路径会自动保持有效。
+
+## 许可证
+
+本项目采用 [MIT](LICENSE) 许可证。
