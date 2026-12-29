@@ -28,8 +28,9 @@ build.ninja
 *.opensdf
 *.sdf
 
-# 绿色便携发行目录（含 Qt 运行库与用户数据，不放入源码仓库）
+# 绿色便携发行目录与打包产物（含 Qt 运行库与用户数据，不放入源码仓库）
 /FastStiky_Portable/
+/dist/
 
 # 运行时数据（数据库、图片、设置、日志）
 Data/
