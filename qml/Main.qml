@@ -179,6 +179,13 @@ ApplicationWindow {
         onActivated: win.deleteNote(win.currentId)
     }
 
+    // 主界面 Ctrl+W：与主界面 × 一致，隐藏到托盘（仅主窗口激活时生效，不影响贴片）
+    Shortcut {
+        sequence: "Ctrl+W"
+        context: Qt.WindowShortcut
+        onActivated: win.close()
+    }
+
     Component.onCompleted: {
         selectFirstVisible()
     }

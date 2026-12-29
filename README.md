@@ -63,7 +63,7 @@ windeployqt --release --qmldir qml build/FastStiky.exe
 | `Ctrl+Space` | 全局新建桌面贴片 |
 | `Ctrl+F` | 主界面聚焦搜索框 |
 | `Ctrl+D` | 删除当前便签（废纸篓内为彻底删除） |
-| `Ctrl+W` | 关闭当前贴片 |
+| `Ctrl+W` | 关闭当前窗口（主界面隐藏到托盘，贴片直接关闭） |
 | `Alt+1` | 打开 Aa 样式面板 |
 | `Alt+2` / `Alt+3` / `Alt+4` | 插入复选框 / 无序列表 / 有序列表 |
 | `Ctrl+B` / `Ctrl+Shift+X` / `Ctrl+Shift+-` | 加粗 / 删除线 / 分割线（选中文字或当前行） |
