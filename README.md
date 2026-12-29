@@ -67,6 +67,7 @@ windeployqt --release --qmldir qml build/FastStiky.exe
 | `Alt+1` | 打开 Aa 样式面板 |
 | `Alt+2` / `Alt+3` / `Alt+4` | 插入复选框 / 无序列表 / 有序列表 |
 | `Ctrl+B` / `Ctrl+Shift+X` / `Ctrl+Shift+-` | 加粗 / 删除线 / 分割线（选中文字或当前行） |
+| `Tab` / `Shift+Tab` | 列表增减层级（三级：`•/◦/▪` 或 `1./a./i.`），普通行增减缩进 |
 | `Alt+5` | 贴片调色板 |
 | `Alt+M` | 贴片打开主界面定位该便签 |
 

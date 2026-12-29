@@ -25,7 +25,7 @@ Item {
             ["Ctrl+Shift+-", "分割线"],
             ["Ctrl+V", "粘贴图片或富文本"],
             ["Ctrl+Z / Y", "撤销 / 重做"],
-            ["Tab / Shift+Tab", "增减缩进"]
+            ["Tab / Shift+Tab", "列表换级 / 增减缩进"]
         ]},
         { title: "主界面", items: [
             ["Ctrl+F", "聚焦搜索"],

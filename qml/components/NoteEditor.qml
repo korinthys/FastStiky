@@ -25,6 +25,8 @@ Rectangle {
     property int basePad: 2
     property int indentStep: 20
     property int maxIndent: 8
+    // 有序/无序列表最多三级（0/1/2），Tab 只在这三级内切换符号样式
+    property int maxListLevel: 2
     property int imageMaxWidth: Math.max(180, Math.min(520, flick.width - 20))
     property int selectedImagePos: -1
     property rect selectedImageRect: Qt.rect(0, 0, 0, 0)
@@ -73,6 +75,67 @@ Rectangle {
     function defaultLineStyle() {
         return { kind: "text", done: false, heading: 0, indent: 0,
                  textColor: "", bgColor: "" }
+    }
+
+    function maxIndentOf(k) {
+        const isList = k && (k.kind === "bullet" || k.kind === "ordered")
+        return isList ? root.maxListLevel : root.maxIndent
+    }
+
+    function clampIndent(k) {
+        return Math.min(root.maxIndentOf(k), Math.max(0, Number(k && k.indent) || 0))
+    }
+
+    // 有序列表各层级用不同编号样式：1. / a. / i.，并按层级独立计数
+    function orderedLabel(n, level) {
+        if (level <= 0) {
+            return String(n) + "."
+        }
+        if (level === 1) {
+            let s = "", v = n
+            while (v > 0) {
+                v -= 1
+                s = String.fromCharCode(97 + (v % 26)) + s
+                v = Math.floor(v / 26)
+            }
+            return s + "."
+        }
+        const roman = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"],
+                       [100, "c"], [90, "xc"], [50, "l"], [40, "xl"],
+                       [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]]
+        let s = "", v = Math.min(n, 3999)
+        for (const pair of roman) {
+            while (v >= pair[0]) {
+                s += pair[1]
+                v -= pair[0]
+            }
+        }
+        return s + "."
+    }
+
+    function orderLabelsOf(kinds) {
+        const out = []
+        const counters = []
+        for (let lv = 0; lv <= root.maxListLevel; ++lv) {
+            counters.push(0)
+        }
+        for (let i = 0; i < kinds.length; ++i) {
+            const k = kinds[i] || root.defaultLineStyle()
+            const lv = Math.min(root.maxListLevel, Math.max(0, Number(k.indent) || 0))
+            if (k.kind === "ordered" && !k.heading) {
+                counters[lv] += 1
+                for (let j = lv + 1; j < counters.length; ++j) {
+                    counters[j] = 0
+                }
+                out.push(orderedLabel(counters[lv], lv))
+            } else {
+                for (let j = lv; j < counters.length; ++j) {
+                    counters[j] = 0
+                }
+                out.push("")
+            }
+        }
+        return out
     }
 
     Connections {
@@ -354,28 +417,24 @@ Rectangle {
     function applyKinds(kinds) {
         lineModel.clear()
         const lines = edit.text.split("\n")
+        const labels = orderLabelsOf(kinds)
         let pos = 0
-        let order = 0
         for (let i = 0; i < lines.length; ++i) {
             const k = kinds.length > i ? kinds[i] : root.defaultLineStyle()
             // 分割线是空行标记：一旦在分割线上输入文字就恢复为普通正文行
             const kind = (k.kind === "divider" && lines[i].length > 0)
                          ? "text" : (k.kind || "text")
-            if (kind === "ordered" && !k.heading) {
-                ++order
-            } else {
-                order = 0
-            }
+            const indent = root.clampIndent({ kind: kind, indent: k.indent })
             lineModel.append({
                 kind: kind,
                 done: Boolean(k.done),
                 heading: k.heading || 0,
-                indent: Math.min(root.maxIndent, Math.max(0, Number(k.indent) || 0)),
+                indent: indent,
                 textColor: k.textColor || "",
                 bgColor: k.bgColor || "",
                 startPos: pos,
                 lineLength: lines[i].length,
-                orderNo: order,
+                orderLabel: labels[i] || "",
                 lineY: 0,
                 lineHeight: 0
             })
@@ -906,18 +965,12 @@ Rectangle {
             // 增量移除该行，避免 lineModel.clear() 重建全部标记 delegate 造成闪烁
             lineModel.remove(li)
             const lines = edit.text.split("\n")
+            const labels = orderLabelsOf(kinds)
             let pos = 0
-            let order = 0
             for (let i = 0; i < lineModel.count; ++i) {
-                const k = kinds[i] || root.defaultLineStyle()
-                if (k.kind === "ordered" && !k.heading) {
-                    ++order
-                } else {
-                    order = 0
-                }
                 lineModel.setProperty(i, "startPos", pos)
                 lineModel.setProperty(i, "lineLength", lines[i].length)
-                lineModel.setProperty(i, "orderNo", order)
+                lineModel.setProperty(i, "orderLabel", labels[i] || "")
                 if (i < lines.length - 1) {
                     pos += lines[i].length + 1
                 }
@@ -990,18 +1043,12 @@ Rectangle {
             edit.cursorPosition = cut
             lineModel.remove(li)
             const lines = edit.text.split("\n")
+            const labels = orderLabelsOf(kinds)
             let pos = 0
-            let order = 0
             for (let i = 0; i < lineModel.count; ++i) {
-                const k = kinds[i] || root.defaultLineStyle()
-                if (k.kind === "ordered" && !k.heading) {
-                    ++order
-                } else {
-                    order = 0
-                }
                 lineModel.setProperty(i, "startPos", pos)
                 lineModel.setProperty(i, "lineLength", lines[i].length)
-                lineModel.setProperty(i, "orderNo", order)
+                lineModel.setProperty(i, "orderLabel", labels[i] || "")
                 if (i < lines.length - 1) {
                     pos += lines[i].length + 1
                 }
@@ -1012,7 +1059,7 @@ Rectangle {
         refreshMarkerPositions()
     }
 
-    // Tab / Shift+Tab：光标行或选区覆盖的各行整体增减缩进，不动符号
+    // Tab / Shift+Tab：列表行在有限三级内增减层级并切换符号样式，普通行照常增减缩进
     function indentSelection(delta) {
         if (noteModel.showTrash || root.activeId <= 0) {
             return
@@ -1027,8 +1074,8 @@ Rectangle {
         const kinds = kindsOf(lineModel)
         let changed = false
         for (let i = first; i <= Math.min(last, kinds.length - 1); ++i) {
-            const cur = kinds[i].indent || 0
-            const next = Math.min(root.maxIndent, Math.max(0, cur + delta))
+            const cur = root.clampIndent(kinds[i])
+            const next = Math.min(root.maxIndentOf(kinds[i]), Math.max(0, cur + delta))
             if (next !== cur) {
                 kinds[i] = Object.assign({}, kinds[i], { indent: next })
                 changed = true
@@ -1664,6 +1711,7 @@ Rectangle {
         id: marker
         property int markerHeight: 18
         property int markerX: root.basePad + (model.indent || 0) * root.indentStep
+        property int level: Math.min(root.maxListLevel, Math.max(0, model.indent || 0))
         width: 22
         height: markerHeight
         x: marker.markerX
@@ -1695,8 +1743,9 @@ Rectangle {
             }
         }
 
+        // 无序列表三级符号：实心圆 / 空心圆 / 方块
         Rectangle {
-            visible: model.kind === "bullet"
+            visible: model.kind === "bullet" && marker.level === 0
             anchors.centerIn: parent
             width: 6
             height: 6
@@ -1704,15 +1753,36 @@ Rectangle {
             color: root.textColor
         }
 
+        Rectangle {
+            visible: model.kind === "bullet" && marker.level === 1
+            anchors.centerIn: parent
+            width: 7
+            height: 7
+            radius: 3.5
+            color: "transparent"
+            border.color: root.textColor
+            border.width: 1.3
+        }
+
+        Rectangle {
+            visible: model.kind === "bullet" && marker.level >= 2
+            anchors.centerIn: parent
+            width: 6
+            height: 6
+            radius: 1
+            color: root.textColor
+        }
+
+        // 有序列表三级编号：1. / a. / i.
         Text {
             visible: model.kind === "ordered"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            text: model.orderNo + "."
+            text: model.orderLabel
             color: root.textColor
             font.family: th.mainFont.family
             font.weight: th.mainFont.weight
-            font.pixelSize: root.fontSize
+            font.pixelSize: root.fontSize - (marker.level >= 2 ? 1 : 0)
         }
     }
 }
