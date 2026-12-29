@@ -38,7 +38,7 @@ QVariant NoteListModel::data(const QModelIndex &index, int role) const
     case PreviewRole: return NoteStore::PreviewOf(rec.content, m_searchTokens);
     case CreatedAtRole: return rec.createdAt;
     case UpdatedAtRole: return rec.updatedAt;
-    case ShortTimeRole: return ShortTimeOf(rec.createdAt, rec.updatedAt);
+    case ShortTimeRole: return ShortTimeOf(rec.createdAt, rec.updatedAt, m_sortMode);
     case ThumbnailRole: return ThumbnailOf(rec.content);
     case PinnedRole: return rec.pinned;
     case DeletedRole: return rec.deleted;
@@ -269,8 +269,8 @@ QString ShortStamp(const QString &iso)
 }
 }
 
-QString NoteListModel::ShortTimeOf(const QString &createdIso, const QString &updatedIso)
+QString NoteListModel::ShortTimeOf(const QString &createdIso, const QString &updatedIso, int sortMode)
 {
-    // C = Create（创建时间），E = Edit（编辑时间）；排序仍使用库中完整年份
-    return QStringLiteral("C %1 · E %2").arg(ShortStamp(createdIso), ShortStamp(updatedIso));
+    // 跟随当前排序：最近创建显示创建时间，最近编辑显示编辑时间；排序仍按完整年份
+    return ShortStamp(sortMode == 1 ? updatedIso : createdIso);
 }

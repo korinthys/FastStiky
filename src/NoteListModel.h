@@ -67,7 +67,7 @@ signals:
 
 private:
     void Reload();
-    static QString ShortTimeOf(const QString &createdIso, const QString &updatedIso);
+    static QString ShortTimeOf(const QString &createdIso, const QString &updatedIso, int sortMode);
     static QString ThumbnailOf(const QString &content);
 
     std::unique_ptr<NoteStore> m_store;
