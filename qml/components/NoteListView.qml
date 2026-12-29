@@ -18,13 +18,13 @@ Rectangle {
     property int sortMenuY: 60
     readonly property color matchColor: "#FFD479"
     readonly property bool listNeedsScroll: listView.contentHeight > listView.height + 1
-    // 最小宽度以「创建时间 · 修改时间」完整可见为准（含缩略图右侧预留）
+    // 最小宽度以「C 创建时间 · E 编辑时间」完整可见为准（含缩略图右侧预留）
     readonly property int minWidth: Math.ceil(16 + timeMeasure.implicitWidth + 78) + 4
 
     Text {
         id: timeMeasure
         visible: false
-        text: "12-28 16:58 · 12-28 16:58"
+        text: "C 12-28 16:58 · E 12-28 16:58"
         font.family: th.mainFont.family
         font.pixelSize: 11
         font.weight: th.mainFont.weight

@@ -271,6 +271,6 @@ QString ShortStamp(const QString &iso)
 
 QString NoteListModel::ShortTimeOf(const QString &createdIso, const QString &updatedIso)
 {
-    // 列表底部先显示创建时间，再跟上修改时间
-    return QStringLiteral("%1 · %2").arg(ShortStamp(createdIso), ShortStamp(updatedIso));
+    // C = Create（创建时间），E = Edit（编辑时间）；排序仍使用库中完整年份
+    return QStringLiteral("C %1 · E %2").arg(ShortStamp(createdIso), ShortStamp(updatedIso));
 }
