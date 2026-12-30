@@ -630,7 +630,7 @@ Rectangle {
         if (!mergeable) {
             undoStack.push({ text: lastText, kinds: lastKinds,
                              spans: lastSpans, images: lastImages, pos: lastPos })
-            if (undoStack.length > 100) {
+            if (undoStack.length > 30) {
                 undoStack.shift()
             }
         }

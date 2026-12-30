@@ -49,6 +49,7 @@ private:
 
     State *ensureState(qint64 noteId);
     void saveState(qint64 noteId);
+    void releaseStateIfIdle(qint64 noteId);
 
     NoteListModel *m_model = nullptr;
     QHash<qint64, State *> m_states;

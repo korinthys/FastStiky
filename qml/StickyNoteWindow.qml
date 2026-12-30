@@ -13,8 +13,11 @@ Window {
     color: "transparent"
     title: "便签"
 
+    signal closed(int id)
+
     onClosing: function(close) {
         editor.flushSave()
+        stickyWin.closed(stickyWin.noteId)
     }
 
     // 仅在该贴片窗口激活时生效：不影响主窗口或其他贴片

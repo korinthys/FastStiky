@@ -48,6 +48,18 @@ void NoteSession::saveState(qint64 noteId)
     m_model->UpdateNote(noteId, QString(), st->content, st->styles);
 }
 
+void NoteSession::releaseStateIfIdle(qint64 noteId)
+{
+    State *st = m_states.value(noteId);
+    if (!st || st->dirty || !st->views.isEmpty() || st->activeViewId >= 0) {
+        return;
+    }
+    st->timer->stop();
+    delete st->timer;
+    m_states.remove(noteId);
+    delete st;
+}
+
 int NoteSession::registerView(QObject *view, qint64 noteId)
 {
     const int id = ++m_nextViewId;
@@ -82,6 +94,7 @@ void NoteSession::unregisterView(int viewId)
                 saveState(noteId);
             }
         }
+        releaseStateIfIdle(noteId);
     }
 }
 
@@ -104,6 +117,7 @@ void NoteSession::attachView(int viewId, qint64 noteId)
                 saveState(oldId);
             }
         }
+        releaseStateIfIdle(oldId);
     }
     State *st = ensureState(noteId);
     st->views.append(viewId);

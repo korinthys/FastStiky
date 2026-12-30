@@ -46,6 +46,8 @@ ApplicationWindow {
     property bool maximized: win.visibility === Window.Maximized
     property bool quitting: false
     property var stickyWindows: ({})
+    // 贴片 QML 组件只编译一次，反复打开/关闭不再重复创建组件对象
+    property var stickyComponent: null
 
     Theme { id: th }
 
@@ -54,12 +56,14 @@ ApplicationWindow {
         noteSession.flushAll()
         editor.flushSave()
         win.quitting = true
-        for (const key in stickyWindows) {
+        const keys = Object.keys(stickyWindows)
+        for (const key of keys) {
             const w = stickyWindows[key]
             if (w) {
-                w.close()
+                w.destroy()
             }
         }
+        stickyWindows = ({})
         win.close()
     }
 
@@ -149,12 +153,14 @@ ApplicationWindow {
         editor.flushSave()
         let w = stickyWindows[id]
         if (w === undefined || w === null) {
-            const comp = Qt.createComponent("qrc:/StickyNoteWindow.qml")
-            if (comp.status !== Component.Ready) {
-                console.warn("FastStiky: cannot load StickyNoteWindow: " + comp.errorString())
+            if (!stickyComponent) {
+                stickyComponent = Qt.createComponent("qrc:/StickyNoteWindow.qml")
+            }
+            if (stickyComponent.status !== Component.Ready) {
+                console.warn("FastStiky: cannot load StickyNoteWindow: " + stickyComponent.errorString())
                 return
             }
-            w = comp.createObject()
+            w = stickyComponent.createObject()
             w.openMainRequested.connect(function(noteId) {
                 win.show()
                 win.raise()
@@ -163,6 +169,13 @@ ApplicationWindow {
                 win.currentId = noteId
                 editor.loadNote(noteId)
                 editor.focusEditor()
+            })
+            // 关闭贴片时销毁窗口对象，释放 QML 树、渲染表面与文档缓存
+            w.closed.connect(function(noteId) {
+                if (stickyWindows[noteId] === w) {
+                    delete stickyWindows[noteId]
+                }
+                Qt.callLater(function() { w.destroy() })
             })
             stickyWindows[id] = w
         }

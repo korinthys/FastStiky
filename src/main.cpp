@@ -67,6 +67,9 @@ int main(int argc, char *argv[])
     fonts.applyStartupFont();
 
     QQuickStyle::setStyle(QStringLiteral("Basic"));
+    // 软件场景图后端：便签是轻量 2D 界面，无需为每个贴图建独立 D3D11 GPU 上下文，
+    // 基线内存与每窗口增量大幅下降，文字锐利度不变
+    QQuickWindow::setSceneGraphBackend(QStringLiteral("software"));
     // 原生文本渲染，配合灰度抗锯齿与按字体自适应的提示策略得到锐利笔画边缘
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
     qmlRegisterType<NoteLineHighlighter>("FastStiky", 1, 0, "NoteLineHighlighter");
